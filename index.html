@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Geometry of Modern Women's Basketball — UW Love Data Week 2027</title>
+  <meta name="description" content="An interactive spatial analysis of 707,416 NCAA Women's Basketball shots from 2026 and 10 seasons of spacing evolution across Division I, the Big Ten, and the UW Huskies." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
+  <script type="module" src="app.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Sticky Chapter Progress Nav -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <a href="#top" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>UW Love Data Week 2027</span>
+      </a>
+      <nav class="chapter-nav" aria-label="Story chapters">
+        <a href="#ch-court">1. Court Value</a>
+        <a href="#ch-trends">2. 10-Year Shift</a>
+        <a href="#ch-winning">3. Does 3PT Win?</a>
+        <a href="#ch-bigten">4. Big Ten &amp; UW</a>
+        <a href="#ch-clutch">5. Clutch Time</a>
+        <a href="#ch-methods">Methodology</a>
+      </nav>
+    </div>
+    <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="main-content">
+    <!-- HERO -->
+    <section id="top" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">2027 BTAA Data Viz Championship · University of Washington Student Entry</p>
+          <h1>The Geometry of Modern <em>Women’s Basketball</em></h1>
+          <p class="lead">
+            Across <strong>707,416</strong> mapped field goals in the 2026 NCAA Division I season,
+            not all shots are created equal. A shot at the rim yields <strong>1.14 points per attempt</strong>;
+            a mid-range jumper yields just <strong>0.64</strong>. Yet shooting more threes alone doesn’t win games—how
+            teams combine <em>spacing</em> with <em>shot-making</em> separates contenders from the field.
+          </p>
+          <div class="hero-actions">
+            <a href="#ch-court" class="btn btn-primary">Explore the 2026 Shot Court</a>
+            <a href="#ch-bigten" class="btn btn-secondary">UW Huskies &amp; Big Ten Spotlight</a>
+          </div>
+        </div>
+        <aside class="kpi-strip" aria-label="Key dataset highlights">
+          <div class="kpi-card">
+            <span class="kpi-value" id="kpi-shots">707,416</span>
+            <span class="kpi-label">2026 Mapped Field Goals</span>
+            <span class="kpi-sub">100% (x, y) court coordinate coverage</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value">1.77×</span>
+            <span class="kpi-label">Rim vs. Mid-Range Value</span>
+            <span class="kpi-sub">1.140 vs. 0.643 pts per shot (NCAA)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value kpi-uw">68.5%</span>
+            <span class="kpi-label">UW Huskies Modern Shot Share</span>
+            <span class="kpi-sub">Rim + 3PT vs. 63.9% NCAA D1 average</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value">r = 0.07</span>
+            <span class="kpi-label">3PA Rate vs. Win % (361 Teams)</span>
+            <span class="kpi-sub">Volume alone fails; eFG% drives r = 0.73</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- CHAPTER 1: THE SHOT VALUE LANDSCAPE -->
+    <section id="ch-court" class="chapter">
+      <div class="container">
+        <div class="chapter-header">
+          <span class="chapter-num">Chapter 01</span>
+          <h2>The Shot Value Landscape</h2>
+          <p class="chapter-intro">
+            Every square foot of the half-court carries a different expected return. On the 2026 NCAA Division I court,
+            two high-efficiency islands dominate—the <strong>restricted area at the rim (1.14 PPS)</strong> and the
+            <strong>corner three (0.98 PPS)</strong>—separated by a low-yield <strong>mid-range desert (0.64 PPS)</strong>.
+            Select any Big Ten program, AP Top-5 powerhouse, or featured player below to inspect their spatial signature.
+          </p>
+        </div>
+
+        <!-- Interactive Controls -->
+        <div class="controls-bar" role="region" aria-label="Court visualization controls">
+          <div class="control-group">
+            <label for="court-mode-select">View Mode</label>
+            <div class="segmented" id="court-mode-toggle" role="group" aria-label="Team or Player mode">
+              <button type="button" class="seg-btn active" data-mode="team">Teams &amp; Benchmarks</button>
+              <button type="button" class="seg-btn" data-mode="player">Featured Players (25)</button>
+            </div>
+          </div>
+
+          <div class="control-group" id="entity-select-wrap">
+            <label for="court-entity-select">Select Team or Benchmark</label>
+            <select id="court-entity-select" aria-label="Select team or benchmark"></select>
+          </div>
+
+          <div class="control-group hidden" id="player-select-wrap">
+            <label for="court-player-select">Select 2026 Player</label>
+            <select id="court-player-select" aria-label="Select 2026 player"></select>
+          </div>
+
+          <div class="control-group" id="metric-toggle-wrap">
+            <label>Color Encoding</label>
+            <div class="segmented" id="court-metric-toggle" role="group" aria-label="Court color metric">
+              <button type="button" class="seg-btn active" data-metric="pps">Pts / Shot</button>
+              <button type="button" class="seg-btn" data-metric="diff">vs. NCAA Avg</button>
+              <button type="button" class="seg-btn" data-metric="volume">Shot Volume</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="court-layout">
+          <!-- Left: Interactive Half-Court -->
+          <div class="viz-card court-card">
+            <div class="card-head">
+              <div>
+                <h3 id="court-title">All NCAA Division I (2026)</h3>
+                <p id="court-subtitle" class="card-sub">707,416 field goals · 0.914 PPS · 40.5% FG</p>
+              </div>
+              <div id="player-badge" class="player-badge hidden"></div>
+            </div>
+            <div id="court-viz" class="svg-wrap" role="img" aria-label="Interactive NCAA half-court spatial shot chart"></div>
+            <div id="court-legend" class="legend-bar" aria-label="Color scale legend"></div>
+            <p class="viz-footnote">
+              Court dimensions: 50 ft wide × 40 ft half-court; hoop centered at (25, 0); NCAA women’s 3-point arc at 22 ft 1.75 in.
+              Colorblind-safe blue–ivory–amber diverging scale. Hover or focus any tile for exact counts.
+            </p>
+          </div>
+
+          <!-- Right: 5-Zone Efficiency Breakdown -->
+          <div class="viz-card zone-card">
+            <div class="card-head">
+              <div>
+                <h3>Efficiency by Court Zone</h3>
+                <p class="card-sub">Points per shot (bars start at 0.00) · dashed line = NCAA D1 benchmark</p>
+              </div>
+            </div>
+            <div id="zone-bars-viz" class="svg-wrap" role="img" aria-label="Horizontal bar chart of points per shot by court zone"></div>
+            <div id="zone-insight-callout" class="insight-box"></div>
+            <details class="a11y-table-toggle">
+              <summary>View accessible data table (5 zones)</summary>
+              <div id="zone-data-table"></div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 2: 10-YEAR SPACING REVOLUTION -->
+    <section id="ch-trends" class="chapter chapter-alt">
+      <div class="container">
+        <div class="chapter-header">
+          <span class="chapter-num">Chapter 02</span>
+          <h2>The 10-Year Spacing Revolution (2017–2026)</h2>
+          <p class="chapter-intro">
+            Over the past decade of full ESPN box-score coverage (107,000+ team-games), NCAA Women’s Basketball has steadily
+            stretched the floor. In 2026, Division I teams averaged <strong>20.0 three-point attempts per game</strong> for the
+            first time—representing <strong>34.0%</strong> of all field goal attempts, up from 31.1% in 2017.
+          </p>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <label>Trend Metric</label>
+            <div class="segmented" id="trend-metric-toggle" role="group" aria-label="10-year trend metric">
+              <button type="button" class="seg-btn active" data-metric="three_pt_rate">3-Point Attempt Rate (%)</button>
+              <button type="button" class="seg-btn" data-metric="tpa_pg">3PA per Game</button>
+              <button type="button" class="seg-btn" data-metric="efg_pct">Effective FG%</button>
+            </div>
+          </div>
+          <div class="series-legend" aria-label="Trend series legend">
+            <span><i class="swatch swatch-ncaa"></i>NCAA D1 Avg</span>
+            <span><i class="swatch swatch-b1g"></i>Big Ten Conference</span>
+            <span><i class="swatch swatch-uw"></i>UW Huskies</span>
+          </div>
+        </div>
+
+        <div class="viz-card">
+          <div id="trends-viz" class="svg-wrap" role="img" aria-label="10-year line chart of NCAA, Big Ten, and UW Huskies spacing trends from 2017 to 2026"></div>
+          <p class="viz-footnote">
+            <strong>Data Integrity Note:</strong> Although the archive includes partial records back to 2006, 2006–2013 contain sparse team-box coverage
+            (10–1,184 rows/season). This longitudinal view begins in 2017, when full Division I coverage (~10,500–12,000 team-games/season) stabilizes.
+            The 2021 season reflects COVID-19 schedule reductions (7,646 team-games).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 3: DOES SHOOTING MORE THREES ACTUALLY WIN? -->
+    <section id="ch-winning" class="chapter">
+      <div class="container">
+        <div class="chapter-header">
+          <span class="chapter-num">Chapter 03</span>
+          <h2>Myth vs. Reality: Do Teams That Shoot More Threes Actually Win More?</h2>
+          <p class="chapter-intro">
+            It is tempting to assume that jacking up threes guarantees victory. Across <strong>361 qualifying Division I teams</strong> in 2026,
+            the data tells a sharper story: <strong>3-point attempt volume alone has virtually zero correlation with winning (r = +0.07)</strong>.
+            What separates winners is <em>shot-making efficiency</em>—specifically <strong>Effective FG% (r = +0.73)</strong>,
+            <strong>3-point accuracy (r = +0.60)</strong>, and <strong>finishing at the rim (r = +0.59)</strong>.
+          </p>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="scatter-x-select">Horizontal Axis (Predictor)</label>
+            <select id="scatter-x-select" aria-label="Select horizontal axis metric">
+              <option value="three_pt_rate">3-Point Attempt Rate (%) — r = +0.07 (Myth-Buster)</option>
+              <option value="modern_share">Modern Shot Share (Rim + 3PT %) — r = +0.21</option>
+              <option value="mid_share">Mid-Range Shot Share (%) — r = −0.21</option>
+              <option value="rim_pps">At-the-Rim Efficiency (PPS) — r = +0.59</option>
+              <option value="three_pt_pct">3-Point Accuracy (3P%) — r = +0.60</option>
+              <option value="efg_pct" selected>Effective Field Goal % (eFG%) — r = +0.73</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>Highlight Group</label>
+            <div class="segmented" id="scatter-filter-toggle" role="group" aria-label="Highlight conference or rank group">
+              <button type="button" class="seg-btn active" data-filter="all">All 361 D1</button>
+              <button type="button" class="seg-btn" data-filter="b1g">Big Ten (18)</button>
+              <button type="button" class="seg-btn" data-filter="ap">AP Top 25</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="team-search-input">Find Any D1 Team</label>
+            <input type="search" id="team-search-input" placeholder="e.g., Washington, UConn, UCLA…" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="viz-card">
+          <div class="scatter-meta-bar">
+            <span id="scatter-corr-badge" class="corr-badge">Pearson r = +0.732 (n = 361 teams)</span>
+            <span class="caution-note">Correlation ≠ Causation: defense, turnovers, and rebounding also drive winning.</span>
+          </div>
+          <div id="scatter-viz" class="svg-wrap" role="img" aria-label="Scatter plot comparing shot metrics to 2026 win percentage across 361 NCAA Division I teams"></div>
+          <p class="viz-footnote">
+            Includes all 361 NCAA Division I teams with ≥ 15 games and ≥ 400 mapped field goals in 2026.
+            Click any team dot to inspect its full court shot chart in Chapter 1 (for featured teams) or view its full stat breakdown.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 4: BIG TEN & UW HUSKIES DEEP DIVE -->
+    <section id="ch-bigten" class="chapter chapter-alt">
+      <div class="container">
+        <div class="chapter-header">
+          <span class="chapter-num">Chapter 04</span>
+          <h2>Big Ten Tactical Fingerprints &amp; UW Huskies Spotlight</h2>
+          <p class="chapter-intro">
+            Inside the 18-team Big Ten, programs pursue winning through distinct court geometries.
+            The <strong>Washington Huskies (22–11)</strong> run one of the conference’s cleanest modern-spacing offenses—taking
+            <strong>68.5%</strong> of their shots at the rim or from three (including <strong>10.7% from the corners</strong>,
+            converting at <strong>1.07 PPS</strong>) while minimizing low-value mid-range attempts to just <strong>10.5%</strong>.
+          </p>
+        </div>
+
+        <div class="b1g-grid">
+          <!-- Left: 18-Team Shot Diet Ranked Bars -->
+          <div class="viz-card">
+            <div class="card-head">
+              <div>
+                <h3>All 18 Big Ten Teams: 2026 Shot Diet</h3>
+                <p class="card-sub">Share of field goal attempts by zone (sums to 100%)</p>
+              </div>
+              <select id="b1g-sort-select" class="compact-select" aria-label="Sort Big Ten teams">
+                <option value="win_pct">Sort by Win %</option>
+                <option value="modern_share">Sort by Modern Shot % (Rim + 3PT)</option>
+                <option value="efg_pct">Sort by Effective FG%</option>
+                <option value="corner3">Sort by Corner 3 Share</option>
+              </select>
+            </div>
+            <div class="zone-legend-inline" aria-label="Shot zone color legend">
+              <span><i class="swatch z-rim"></i>At the Rim</span>
+              <span><i class="swatch z-c3"></i>Corner 3</span>
+              <span><i class="swatch z-atb3"></i>Above-Break 3</span>
+              <span><i class="swatch z-paint"></i>Paint (Non-Rim)</span>
+              <span><i class="swatch z-mid"></i>Mid-Range</span>
+            </div>
+            <div id="b1g-diet-viz" class="svg-wrap" role="img" aria-label="Stacked horizontal bar chart of shot zone shares for all 18 Big Ten teams"></div>
+          </div>
+
+          <!-- Right: Head-to-Head Comparator -->
+          <div class="viz-card">
+            <div class="card-head">
+              <div>
+                <h3>Head-to-Head Spatial Matchup</h3>
+                <p class="card-sub">Compare any two Big Ten or AP Top-5 teams zone by zone</p>
+              </div>
+            </div>
+            <div class="h2h-selectors">
+              <select id="h2h-team-a" aria-label="Select Team A"></select>
+              <span class="vs-pill" aria-hidden="true">VS</span>
+              <select id="h2h-team-b" aria-label="Select Team B"></select>
+            </div>
+            <div id="h2h-summary-cards" class="h2h-cards"></div>
+            <div id="h2h-diff-viz" class="svg-wrap" role="img" aria-label="Head-to-head zone efficiency comparison chart"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 5: CLUTCH TIME PARADOX -->
+    <section id="ch-clutch" class="chapter">
+      <div class="container">
+        <div class="chapter-header">
+          <span class="chapter-num">Chapter 05</span>
+          <h2>When the Game Is on the Line: The Clutch-Time Paradox</h2>
+          <p class="chapter-intro">
+            What happens to court geometry in the final two minutes of a 5-point game (4th quarter or overtime)?
+            Across <strong>10,801 clutch field goals</strong> in 2026, teams launch <em>more</em> above-the-break threes
+            (26.1% → <strong>27.7%</strong>), yet perimeter efficiency collapses from <strong>0.907 to 0.823 PPS</strong>.
+            Meanwhile, attacks <strong>at the rim</strong> become even <em>more</em> lethal—rising from
+            <strong>57.0% to 59.1% FG (1.183 PPS)</strong>.
+          </p>
+        </div>
+
+        <div class="clutch-grid">
+          <div class="viz-card">
+            <div class="card-head">
+              <div>
+                <h3>Efficiency Shift: Regular Time vs. Clutch Time</h3>
+                <p class="card-sub">Points per shot by zone (zero-based scale) · 696,615 regular vs. 10,801 clutch FGs</p>
+              </div>
+            </div>
+            <div id="clutch-viz" class="svg-wrap" role="img" aria-label="Dumbbell chart comparing points per shot in regular time versus clutch time across five court zones"></div>
+          </div>
+
+          <div class="viz-card clutch-takeaways">
+            <h3>Key Findings Under Pressure</h3>
+            <div class="takeaway-item positive">
+              <span class="delta-tag">+0.043 PPS</span>
+              <div>
+                <strong>Rim Attacks Thrive in Clutch</strong>
+                <p>Finishing at the rim climbs from 57.0% to 59.1% (1.140 → 1.183 PPS) as teams run set actions and attack stretched closeouts.</p>
+              </div>
+            </div>
+            <div class="takeaway-item negative">
+              <span class="delta-tag">−0.084 PPS</span>
+              <div>
+                <strong>Above-the-Break 3s Crater</strong>
+                <p>Despite rising to 27.7% of clutch attempts (often late-clock bailouts or trailing desperation looks), 3P% drops from 30.2% to 27.4%.</p>
+              </div>
+            </div>
+            <div class="takeaway-item negative">
+              <span class="delta-tag">−0.075 PPS</span>
+              <div>
+                <strong>Corner 3s Are Taken Away</strong>
+                <p>Defenses hug the corners in late-game sets: corner 3 volume falls (7.9% → 7.0%) and accuracy dips from 32.6% to 30.1%.</p>
+              </div>
+            </div>
+            <details class="a11y-table-toggle">
+              <summary>View accessible Clutch vs. Regular data table</summary>
+              <div id="clutch-data-table"></div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- METHODOLOGY & ACCESSIBILITY -->
+    <section id="ch-methods" class="chapter chapter-footer">
+      <div class="container">
+        <div class="methods-grid">
+          <div>
+            <h2>Data Sources &amp; Methodology</h2>
+            <ul>
+              <li><strong>Primary Dataset:</strong> Official 2027 Big Ten Academic Alliance (BTAA) Love Data Week NCAA Women’s Basketball Dataset, sourced from ESPN via the SportsDataverse <code>wehoop-wbb-data</code> pipeline (<code>play_by_play.parquet</code>, <code>team_box.parquet</code>, <code>game_box.parquet</code>, <code>teams.parquet</code>, <code>rankings.parquet</code>).</li>
+              <li><strong>Coordinate Normalization:</strong> In the 2026 season, 100% of field goal events include half-court normalized coordinates (<code>coordinate_x_raw</code> ∈ [0, 50] ft, <code>coordinate_y_raw</code> relative to hoop center at (25, 0)). Free throws are excluded from spatial field-goal charts.</li>
+              <li><strong>Zone Definitions:</strong> <em>At the Rim</em> (2PT within 4.5 ft of hoop center), <em>Paint Non-Rim</em> (2PT within lane width |x−25| ≤ 6.5 ft and y ≤ 15 ft), <em>Mid-Range</em> (all other 2PT), <em>Corner 3</em> (3PT with y ≤ 8 ft and |x−25| ≥ 20 ft), and <em>Above-the-Break 3</em> (all other 3PT).</li>
+              <li><strong>Clutch Definition:</strong> Period ≥ 4, ≤ 120 seconds remaining in game, and pre-shot score differential ≤ 5 points (calculated by subtracting made shot points from post-play ESPN scores).</li>
+            </ul>
+          </div>
+          <div>
+            <h2>Accessibility &amp; Ethics</h2>
+            <ul>
+              <li><strong>Visual Integrity:</strong> All bar charts start strictly at 0.00. Correlations are presented with explicit Pearson <em>r</em> values and sample sizes without claiming causality.</li>
+              <li><strong>Colorblind-Safe Palettes:</strong> Diverging court scales use a blue–ivory–amber ramp (ColorBrewer RdBu/PuOr-inspired) tested for deuteranopia and protanopia legibility.</li>
+              <li><strong>Accessible Structure:</strong> Semantic landmarks, keyboard-focusable controls, high-contrast typography (WCAG AA/AAA), ARIA labels, and expandable HTML data tables.</li>
+              <li><strong>Built For:</strong> University of Washington–Seattle · 2027 Love Data Week / BTAA Data Visualization Championship.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Tooltip -->
+  <div id="tooltip" class="tooltip" role="tooltip" aria-hidden="true"></div>
+</body>
+</html>
